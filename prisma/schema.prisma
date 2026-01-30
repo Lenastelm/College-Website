@@ -1,0 +1,554 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model University {
+  id        String   @id @default(cuid())
+  unitId    Int      @unique // IPEDS Unit ID
+  opeId     String?  // OPE ID
+  
+  // Basic Info
+  name      String
+  alias     String?
+  city      String
+  state     String
+  zipCode   String?
+  region    String?  // Northeast, Southeast, Midwest, West, Southwest
+  
+  // Location
+  latitude  Float?
+  longitude Float?
+  campusType String?  // urban, suburban, rural, college_town
+  
+  // Costs
+  tuitionInState     Int?
+  tuitionOutState    Int?
+  totalCostInState   Int?
+  totalCostOutState  Int?
+  roomAndBoard       Int?
+  booksSupplies      Int?
+  avgNetPrice        Int?     // Average net price after aid
+  avgNetPriceIncome1 Int?     // Net price for income $0-30k
+  avgNetPriceIncome2 Int?     // Net price for income $30k-48k
+  avgNetPriceIncome3 Int?     // Net price for income $48k-75k
+  avgNetPriceIncome4 Int?     // Net price for income $75k-110k
+  avgNetPriceIncome5 Int?     // Net price for income $110k+
+  
+  // Admissions
+  acceptanceRate     Float?   // 0-1
+  admissionYield     Float?   // 0-1, % of admitted who enroll
+  satMath25          Int?     // SAT Math 25th percentile
+  satMath75          Int?     // SAT Math 75th percentile
+  satReading25       Int?     // SAT Reading 25th percentile
+  satReading75       Int?     // SAT Reading 75th percentile
+  satAverage         Int?     // SAT Average composite
+  actComposite25     Int?     // ACT 25th percentile
+  actComposite75     Int?     // ACT 75th percentile
+  actCumulativeMid   Int?     // ACT Midpoint
+  
+  // Academics
+  programs           String[] // Array of program tags: CS, Business, Engineering, etc.
+  programsJson       Json?    // Detailed program info as JSON
+  highestDegree      String?  // Certificate, Associate, Bachelor, Master, Doctorate
+  carnegieClass      String?  // Carnegie Classification
+  
+  // Student Body
+  studentSize        Int?
+  undergradSize      Int?
+  gradSize           Int?
+  sizeCategory       String?  // small (<5k), medium (5k-15k), large (>15k)
+  percentFemale      Float?
+  percentMale        Float?
+  percentWhite       Float?
+  percentBlack       Float?
+  percentHispanic    Float?
+  percentAsian       Float?
+  percentInternational Float?
+  
+  // Outcomes
+  graduationRate4yr  Float?   // 4-year graduation rate
+  graduationRate6yr  Float?   // 6-year graduation rate
+  retentionRate      Float?   // First-year retention rate
+  medianEarnings6yr  Int?     // Median earnings 6 years after enrollment
+  medianEarnings10yr Int?     // Median earnings 10 years after enrollment
+  medianDebt         Int?     // Median debt at graduation
+  defaultRate        Float?   // Student loan default rate
+  
+  // Safety (proxy metrics)
+  crimeRate          Float?   // Campus crime rate per 1000 students
+  safetyScore        Int?     // 0-100 calculated safety score
+  
+  // Weather/Climate (updated by weather script)
+  climateTag         String?  // warm, mild, cold
+  avgTempWinter      Float?   // Average winter temperature (°F)
+  avgTempSpring      Float?   // Average spring temperature (°F)
+  avgTempSummer      Float?   // Average summer temperature (°F)
+  avgTempFall        Float?   // Average fall temperature (°F)
+  avgTempAnnual      Float?   // Average annual temperature (°F)
+  currentTemp        Float?   // Current temperature (updated periodically)
+  currentWeather     String?  // Current weather description
+  weatherUpdatedAt   DateTime?
+  
+  // Institution Info
+  institutionType    String?  // public, private_nonprofit, private_forprofit
+  religiousAffil     String?  // Religious affiliation if any
+  hbcu               Boolean  @default(false) // Historically Black College
+  menOnly            Boolean  @default(false)
+  womenOnly          Boolean  @default(false)
+  onlineOnly         Boolean  @default(false)
+  
+  // Rankings/Quality Proxies (from public sources only)
+  qualityScore       Int?     // 0-100 calculated quality score
+  
+  // NEW: Campus Life & Vibe indicators
+  socialLifeScore    Int?     // 0-100 social life rating
+  researchFocus      Float?   // 0-1 research intensity
+  internshipAccess   Float?   // 0-1 internship opportunities proxy
+  creativeArtsScore  Int?     // 0-100 arts/creative programs strength
+  athleticsScore     Int?     // 0-100 athletics prominence
+  greekLifePercent   Float?   // Percentage in Greek life
+  studyAbroadPercent Float?   // Percentage studying abroad
+  
+  // NEW: Application Info (from CDS and official sources)
+  applicationDeadlineED    DateTime? // Early Decision deadline
+  applicationDeadlineEA    DateTime? // Early Action deadline
+  applicationDeadlineRD    DateTime? // Regular Decision deadline
+  requiresEssay            Boolean   @default(true)
+  requiresInterview        Boolean   @default(false)
+  requiresPortfolio        Boolean   @default(false)
+  requiresAudition         Boolean   @default(false)
+  testPolicy               String?   // required, optional, test-free
+  commonAppAccepted        Boolean   @default(true)
+  coalitionAppAccepted     Boolean   @default(false)
+  applicationFee           Int?
+  
+  // NEW: What They Value (extracted from CDS + mission statements)
+  admissionValuesJson      Json?     // { leadership: 0.8, community: 0.7, ... }
+  missionKeywords          String[]  // Key themes from mission statement
+  supplementalEssayTopics  String[]  // Known supplemental essay themes
+  
+  // Website & Images
+  website            String?
+  imageUrl           String?
+  
+  // Data Sources
+  sources            Json?    // { fieldName: sourceUrl, ... }
+  
+  // Metadata
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  dataUpdatedAt      DateTime? // When core data was last updated from source
+  
+  // Relations
+  savedBy            SavedUniversity[]
+  applications       ApplicationTracker[]
+  majorPrograms      MajorProgram[]
+  
+  @@index([state])
+  @@index([acceptanceRate])
+  @@index([tuitionOutState])
+  @@index([studentSize])
+  @@index([climateTag])
+}
+
+model SavedUniversity {
+  id           String     @id @default(cuid())
+  universityId String
+  university   University @relation(fields: [universityId], references: [id])
+  sessionId    String     // Anonymous session tracking
+  notes        String?
+  createdAt    DateTime   @default(now())
+  
+  @@unique([universityId, sessionId])
+  @@index([sessionId])
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  gpa         Float?
+  satScore    Int?
+  actScore    Int?
+  budget      Int?
+  preferences Json?    // { priorities: { cost: 0.3, weather: 0.2, ... } }
+  
+  // NEW: Vibe Quiz results
+  vibeProfile Json?    // { cityVibe: 0.8, socialLife: 0.6, weather: 'warm', ... }
+  dealBreakers Json?   // { noColdWinters: true, noRural: true, ... }
+  
+  // NEW: Essay & Activities data
+  personalFacts    String[]  // User-provided facts about themselves
+  activities       Json?     // Structured activities list
+  intendedMajor    String?
+  careerInterests  String[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// NEW: Major-specific program information
+model MajorProgram {
+  id           String     @id @default(cuid())
+  universityId String
+  university   University @relation(fields: [universityId], references: [id])
+  
+  majorName    String     // e.g., "Computer Science", "Marketing"
+  majorCode    String?    // CIP code
+  
+  // Program Details
+  departmentUrl     String?
+  concentrations    String[]  // Sub-specializations
+  minorAvailable    Boolean   @default(true)
+  
+  // === NATIONAL RANKINGS ===
+  nationalRank      Int?      // National ranking (e.g., #15 in US)
+  rankingTier       String?   // "top10", "top25", "top50", "top100", "unranked"
+  rankingSource     String?   // "US News", "CSRankings", "QS", "Niche", etc.
+  rankingYear       Int?      // Year of the ranking
+  rankingScore      Float?    // Score from ranking source (if available)
+  
+  // Peer Comparisons
+  peerPrograms      String[]  // Similar ranked programs (e.g., ["MIT CS", "Stanford CS"])
+  rankChange        Int?      // Change from previous year (+2, -1, 0)
+  
+  // Category Rankings
+  categoryRanks     Json?     // { "research": 12, "employment": 8, "diversity": 25 }
+  
+  // Strength Indicators
+  strengthScore     Int?      // 0-100 calculated program strength
+  hasResearchLab    Boolean   @default(false)
+  hasInternshipProg Boolean   @default(false)
+  industryPartners  String[]  // Known company partnerships
+  
+  // Outcomes
+  majorMedianSalary Int?      // Median salary for this major graduates
+  majorEmployRate   Float?    // Employment rate for this major
+  topEmployers      String[]  // Common employers
+  
+  // Faculty
+  facultyCount      Int?      // Number of faculty in department
+  studentFacultyRatio Float?  // Student to faculty ratio
+  notableFaculty    String[]  // Well-known professors
+  
+  // Clubs & Activities
+  relatedClubs      String[]  // Student orgs for this major
+  competitions      String[]  // Relevant competitions students participate in
+  
+  // Courses
+  notableCourses    String[]  // Standout courses
+  capstoneProject   Boolean   @default(false)
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  @@unique([universityId, majorName])
+  @@index([majorName])
+  @@index([nationalRank])
+  @@index([rankingTier])
+}
+
+// NEW: Application tracking (mini-CRM)
+model ApplicationTracker {
+  id           String     @id @default(cuid())
+  sessionId    String
+  universityId String
+  university   University @relation(fields: [universityId], references: [id])
+  
+  // Application Status
+  status            String     @default("researching") // researching, applying, submitted, accepted, rejected, enrolled, withdrawn
+  applicationRound  String?    // ED, EA, REA, RD
+  priority          Int        @default(2) // 1=top choice, 2=strong, 3=safety
+  
+  // Deadlines & Dates
+  deadline          DateTime?
+  submittedAt       DateTime?
+  decisionAt        DateTime?
+  
+  // Tasks Checklist
+  tasksCompleted    Json?      // { essay: true, transcript: false, ... }
+  
+  // Essay & Supplements
+  essayDraft        String?    // Main essay draft
+  supplementDrafts  Json?      // { "Why Us": "draft...", ... }
+  essayIdeas        String[]   // Brainstorm ideas
+  
+  // Letters of Rec
+  recommenders      Json?      // [{ name, status, requestedAt, submittedAt }, ...]
+  
+  // Financial
+  appliedForAid     Boolean    @default(false)
+  scholarshipsApplied String[]
+  aidPackageAmount  Int?       // Final aid package if received
+  
+  // Notes & Strategy
+  notes             String?
+  whyThisSchool     String?    // Personal "why" notes
+  connectionNotes   String?    // Alumni connections, visits, etc.
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  @@unique([sessionId, universityId])
+  @@index([sessionId])
+  @@index([status])
+}
+
+// NEW: Generated Application Plans
+model ApplicationPlan {
+  id           String     @id @default(cuid())
+  sessionId    String
+  
+  universityIds String[]  // Universities this plan covers
+  intendedMajor String?
+  
+  // Plan Content
+  weeklyTasks   Json       // [{ week: 1, tasks: [...] }, ...]
+  essayAngles   Json?      // Generated essay ideas
+  actionItems   String[]   // Specific action checklist
+  
+  startDate     DateTime
+  endDate       DateTime
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  @@index([sessionId])
+}
+
+model AIRecommendation {
+  id           String   @id @default(cuid())
+  sessionId    String
+  query        String   // User's search criteria as JSON
+  response     Json     // AI response with universities and explanations
+  createdAt    DateTime @default(now())
+  
+  @@index([sessionId])
+}
+
+// NEW: Generated Dossiers cache
+model UniversityDossier {
+  id            String   @id @default(cuid())
+  universityId  String
+  majorName     String?
+  
+  // Cached AI-generated content
+  whatTheyValue    Json?    // Key values and qualities they look for
+  majorHighlights  Json?    // Major-specific info
+  essayAngles      String[] // 3-5 essay angle ideas
+  standoutChecklist String[] // 10 action items to stand out
+  
+  generatedAt   DateTime @default(now())
+  expiresAt     DateTime // Cache expiration
+  
+  @@unique([universityId, majorName])
+}
+
+model DataImportLog {
+  id          String   @id @default(cuid())
+  source      String   // scorecard, weather, geo
+  status      String   // success, partial, failed
+  recordsTotal Int
+  recordsUpdated Int
+  recordsFailed Int
+  errors      Json?    // Array of error messages
+  startedAt   DateTime
+  completedAt DateTime?
+  
+  @@index([source, startedAt])
+}
+
+// ============================================
+// CORE STORY SYSTEM - Story-Driven Applications
+// ============================================
+
+// User's Core Story - the central theme for all applications
+model CoreStory {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  
+  // Core Theme (3-7 words)
+  theme       String?  // e.g., "Community impact through marketing + storytelling"
+  
+  // North Star Statement (1-2 sentences)
+  northStar   String?  // Who I am + Why + Where I'm going
+  
+  // 3 Supporting Pillars
+  pillars     Json?    // [{ name, description, color }, ...]
+  
+  // Keywords Bank for consistent tone
+  keywords    String[] // lead, build, launch, analyze, impact
+  
+  // Wizard Progress
+  wizardStep  Int      @default(0)
+  wizardData  Json?    // Saved wizard answers
+  isComplete  Boolean  @default(false)
+  
+  // User Input Data
+  majors          String[]  // Intended majors
+  lifeEvents      String[]  // 5-8 facts/turning points
+  values          String[]  // 5 core values
+  problems        String[]  // 3 problems they care about
+  strengths       String[]  // 3 key skills/strengths
+  impactGoal      String?   // What they want to change/create
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  evidenceItems EvidenceItem[]
+  essays        Essay[]
+  resumes       Resume[]
+}
+
+// Evidence Items - Activities, Projects, Honors with pillar tags
+model EvidenceItem {
+  id          String   @id @default(cuid())
+  sessionId   String
+  coreStoryId String?
+  coreStory   CoreStory? @relation(fields: [coreStoryId], references: [id])
+  
+  // Type of evidence
+  type        String   // activity, project, honor, award, work, volunteer
+  
+  // Basic Info
+  title       String
+  organization String?
+  role        String?  // Position/role held
+  
+  // Descriptions
+  shortDesc   String?  // 150 char for Common App
+  longDesc    String?  // Full description
+  
+  // Dates
+  startDate   DateTime?
+  endDate     DateTime?
+  hoursPerWeek Int?
+  weeksPerYear Int?
+  ongoing     Boolean  @default(false)
+  
+  // Impact & Metrics
+  metrics     Json?    // { metric1: "500 people", metric2: "$2000 raised" }
+  metricPlaceholders String[] // Suggested metrics to add
+  
+  // Story Integration
+  pillarTags     String[]  // Which pillars this supports
+  relevanceToMajor Int     @default(0) // 0-3 scale
+  impactType     String?   // leadership, community, academic, creative, business
+  
+  // Usage Tracking
+  usedIn      Json?    // { resume: true, personalStatement: false, whyMajor: true }
+  
+  // Common App Fields
+  commonAppPosition Int?   // 1-10 priority order
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([sessionId])
+  @@index([coreStoryId])
+}
+
+// Essays with Outline-First approach
+model Essay {
+  id          String   @id @default(cuid())
+  sessionId   String
+  coreStoryId String?
+  coreStory   CoreStory? @relation(fields: [coreStoryId], references: [id])
+  
+  // Essay Type
+  type        String   // personal_statement, why_major, why_school, additional_info, supplement
+  
+  // For school-specific essays
+  universityId String?
+  universityName String?
+  prompt      String?  // The essay prompt
+  
+  // Word limits
+  wordLimit   Int?
+  charLimit   Int?
+  
+  // Outline (structured)
+  outline     Json?    // { sections: [{ name, content, evidenceIds }] }
+  outlineApproved Boolean @default(false)
+  
+  // Draft content
+  draft       String?
+  
+  // Final version
+  finalVersion String?
+  
+  // Evidence mapping
+  evidenceUsed String[] // IDs of EvidenceItems used
+  
+  // Story alignment
+  themeAlignmentScore Int? // 0-100 how well it aligns with Core Theme
+  pillarsUsed String[]     // Which pillars are represented
+  
+  // Status tracking
+  status      String   @default("outline") // outline, draft, review, final
+  
+  // Feedback
+  aiSuggestions Json?  // AI improvement suggestions
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([sessionId])
+  @@index([type])
+}
+
+// Resume Builder
+model Resume {
+  id          String   @id @default(cuid())
+  sessionId   String
+  coreStoryId String?
+  coreStory   CoreStory? @relation(fields: [coreStoryId], references: [id])
+  
+  // Template
+  templateId  String   @default("classic") // classic, business, creative
+  
+  // Content (structured)
+  content     Json?    // { sections: [{ type, items }] }
+  
+  // Generated bullets cache
+  bulletCache Json?    // { evidenceId: [bullet1, bullet2, bullet3] }
+  
+  // Export links
+  pdfUrl      String?
+  docxUrl     String?
+  
+  // Summary (from North Star)
+  includeSummary Boolean @default(false)
+  summary     String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([sessionId])
+}
+
+// Story Consistency tracking
+model StoryConsistency {
+  id          String   @id @default(cuid())
+  sessionId   String   @unique
+  
+  // Consistency checks results
+  lastCheck   DateTime?
+  issues      Json?    // [{ type, message, severity, pillar?, evidenceId? }]
+  score       Int?     // 0-100 overall consistency
+  
+  // Pillar coverage
+  pillarCoverage Json? // { pillar1: { resume: 2, essays: 1 }, ... }
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
